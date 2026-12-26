@@ -106,8 +106,8 @@ function getTgUser() {
 }
 
 async function sendTelegramMessage(chatId, text) {
-  if (!CONFIG.BOT_TOKEN || CONFIG.BOT_TOKEN === 'ВСТАВЬТЕ_СЮДА_ТОКЕН_ОТ_BOTFATHER' || !chatId) return;
-  await fetch(`https://telegram.org{CONFIG.BOT_TOKEN}/sendMessage`, {
+  if (!CONFIG.BOT_TOKEN || !chatId) return;
+  await fetch(`https://api.telegram.org/bot${CONFIG.BOT_TOKEN}/sendMessage`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
