@@ -24,14 +24,14 @@ const SERVICES = [
     name: 'Фотосессия со светлой лошадью (1 час)',
     price: 4000,
     perPerson: false,
-    desc: 'Аренда подготовленной светлой лошади и сопровождение коновода на локации.'
+    desc: 'Аренда подготовленной светлой лошади и сопровождение коновода.'
   },
   {
     id: 'photo_dark',
     name: 'Фотосессия с тёмной лошадью (1 час)',
     price: 2700,
     perPerson: false,
-    desc: 'Выезд на живописную поляну в Марьиной Роще. Можно со своим фотографом.'
+    desc: 'Выезд на живописную лесную поляну в Марьиной Роще.'
   },
   {
     id: 'lesson',
@@ -50,6 +50,7 @@ if (tg) {
 
 let selectedService = SERVICES[0];
 let guests = 1;
+let selectedLevel = 'Первый раз (новички)';
 let selectedTime = 'Утро (09:00 – 12:00)';
 
 const dateInput = document.getElementById('bookingDate');
@@ -82,10 +83,30 @@ function changeCount(delta) {
   updateTotal();
 }
 
-function updateTotal() {
-  const total = selectedService.perPerson ? selectedService.price * guests : selectedService.price;
-  document.getElementById('totalPrice').textContent = `${total.toLocaleString('ru-RU')} ₽`;
+function getSelectedAddons() {
+  const list = [];
+  document.querySelectorAll('.js-addon:checked').forEach(el => {
+    list.push({ name: el.dataset.name, price: Number(el.dataset.price || 0) });
+  });
+  return list;
 }
+
+function calculateTotal() {
+  const base = selectedService.perPerson ? selectedService.price * guests : selectedService.price;
+  const addonsSum = getSelectedAddons().reduce((sum, item) => sum + item.price, 0);
+  return base + addonsSum;
+}
+
+function updateTotal() {
+  document.getElementById('totalPrice').textContent = `${calculateTotal().toLocaleString('ru-RU')} ₽`;
+}
+document.querySelectorAll('#levelChips .chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    document.querySelectorAll('#levelChips .chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+    selectedLevel = chip.dataset.val;
+  });
+});
 
 document.querySelectorAll('#timeChips .chip').forEach(chip => {
   chip.addEventListener('click', () => {
@@ -107,7 +128,8 @@ function getTgUser() {
 
 async function sendTelegramMessage(chatId, text) {
   if (!CONFIG.BOT_TOKEN || !chatId) return;
-  await fetch(`https://api.telegram.org/bot${CONFIG.BOT_TOKEN}/sendMessage`, {
+  const apiUrl = 'https://' + 'api.telegram.org' + `/bot${CONFIG.BOT_TOKEN}/sendMessage`;
+  await fetch(apiUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
@@ -116,16 +138,19 @@ async function sendTelegramMessage(chatId, text) {
 
 async function sendBooking() {
   const btn = document.getElementById('submitBtn');
-  const total = selectedService.perPerson ? selectedService.price * guests : selectedService.price;
+  const total = calculateTotal();
   const user = getTgUser();
+  const addons = getSelectedAddons();
+  const addonsText = addons.length ? addons.map(a => a.name).join(', ') : 'Без доп. опций';
 
   const record = {
     id: Date.now(),
     service: selectedService.name,
     guests,
+    level: selectedLevel,
     date: dateInput.value || 'Не указана',
     time: selectedTime,
-    transfer: document.getElementById('needTransfer').checked ? 'Да, нужен трансфер' : 'Нет, доберёмся сами',
+    addons: addonsText,
     phone: document.getElementById('clientPhone').value.trim() || 'Не указан',
     comment: document.getElementById('clientComment').value.trim() || 'Без комментариев',
     total,
@@ -141,12 +166,12 @@ async function sendBooking() {
   const adminChatId = localStorage.getItem('club_admin_chat_id') || CONFIG.DEFAULT_ADMIN_CHAT_ID;
   const msg =
     `🐎 <b>Новая заявка на прогулку!</b>\n\n` +
-    `• <b>Услуга:</b> ${record.service}\n` +
-    `• <b>Участников:</b> ${record.guests} чел.\n` +
+    `• <b>Программа:</b> ${record.service}\n` +
+    `• <b>Участников:</b> ${record.guests} чел. (${record.level})\n` +
     `• <b>Дата:</b> ${record.date}\n` +
     `• <b>Время:</b> ${record.time}\n` +
-    `• <b>Трансфер:</b> ${record.transfer}\n` +
-    `• <b>Сумма:</b> ~${record.total.toLocaleString('ru-RU')} ₽\n\n` +
+    `• <b>Опции:</b> ${record.addons}\n` +
+    `• <b>Итого:</b> ~${record.total.toLocaleString('ru-RU')} ₽\n\n` +
     `👤 <b>Клиент:</b> ${record.userName} (${record.userContact})\n` +
     `📞 <b>Телефон:</b> ${record.phone}\n` +
     `💬 <b>Комментарий:</b> ${record.comment}`;
@@ -157,7 +182,7 @@ async function sendBooking() {
   try {
     await sendTelegramMessage(adminChatId, msg);
     if (tg?.showAlert) {
-      tg.showAlert('Заявка отправлена! Инструктор свяжется с вами для подтверждения времени.');
+      tg.showAlert('Заявка отправлена! Инструктор скоро напишет вам для подтверждения.');
     } else {
       alert('Заявка принята! Мы скоро свяжемся с вами.');
     }
@@ -169,21 +194,35 @@ async function sendBooking() {
   }
 }
 
-function toggleAdminAuth() {
-  document.getElementById('adminAuthBox').classList.toggle('hidden');
+let secretTapCount = 0;
+let secretTapTimer = null;
+
+document.getElementById('secretHeaderTrigger').addEventListener('click', () => {
+  secretTapCount++;
+  clearTimeout(secretTapTimer);
+  secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1500);
+  if (secretTapCount >= 5) {
+    secretTapCount = 0;
+    document.getElementById('secretModal').classList.remove('hidden');
+    document.getElementById('adminCodeInput').focus();
+  }
+});
+
+function closeSecretModal() {
+  document.getElementById('secretModal').classList.add('hidden');
+  document.getElementById('adminCodeInput').value = '';
 }
 
 function verifyAdminCode() {
   const input = document.getElementById('adminCodeInput');
   if (input.value.trim() === CONFIG.ADMIN_SECRET_CODE) {
-    input.value = '';
-    document.getElementById('adminAuthBox').classList.add('hidden');
+    closeSecretModal();
     document.getElementById('clientView').classList.add('hidden');
     document.getElementById('adminView').classList.remove('hidden');
     updateAdminChatStatus();
     renderAdminBookings();
   } else {
-    alert('Неверный код доступа');
+    alert('Неверный код');
   }
 }
 
@@ -196,21 +235,20 @@ function updateAdminChatStatus() {
   const savedId = localStorage.getItem('club_admin_chat_id') || CONFIG.DEFAULT_ADMIN_CHAT_ID;
   document.getElementById('adminChatStatus').innerHTML = savedId
     ? `✅ Активный чат приёма заявок: <b>${savedId}</b>`
-    : `⚠️ Чат ещё не привязан. Нажмите кнопку ниже, чтобы заявки приходили вам в этот чат.`;
+    : `⚠️ Чат не привязан. Нажмите кнопку ниже, чтобы получать заявки сюда.`;
 }
 
 async function bindCurrentAdminChat() {
   const user = getTgUser();
   if (!user.id) {
-    alert('Откройте приложение внутри Telegram, чтобы определить ваш Chat ID.');
+    alert('Откройте приложение внутри Telegram.');
     return;
   }
   localStorage.setItem('club_admin_chat_id', String(user.id));
   updateAdminChatStatus();
-  await sendTelegramMessage(user.id, '✅ <b>Админ-чат успешно привязан!</b>\nТеперь все заявки из Mini App будут приходить сюда.');
-  alert(`Готово! Ваш ID (${user.id}) привязан.`);
+  await sendTelegramMessage(user.id, '✅ <b>Админ-чат привязан!</b>\nВсе заявки из Mini App теперь будут приходить сюда.');
+  alert(`Готово! ID (${user.id}) привязан.`);
 }
-
 function renderAdminBookings() {
   const list = JSON.parse(localStorage.getItem('club_bookings') || '[]');
   document.getElementById('bookingsCounter').textContent = list.length;
@@ -229,7 +267,7 @@ function renderAdminBookings() {
       </div>
       <div><b>${item.service}</b> (${item.guests} чел. — ${item.total.toLocaleString('ru-RU')} ₽)</div>
       <div class="top-gap-sm">👤 ${item.userName} (${item.userContact}) | 📞 ${item.phone}</div>
-      <div class="sub-muted">🚗 ${item.transfer} • 💬 ${item.comment}</div>
+      <div class="sub-muted">✨ ${item.addons} • 💬 ${item.comment}</div>
       <div class="admin-actions">
         <button onclick="setBookingStatus(${item.id}, 'Подтверждена')">✅ Подтвердить</button>
         <button onclick="setBookingStatus(${item.id}, 'Отменена')">❌ Отменить</button>
@@ -249,10 +287,188 @@ function setBookingStatus(id, status) {
 }
 
 function clearBookings() {
-  if (confirm('Очистить историю тестовых заявок?')) {
+  if (confirm('Очистить журнал заявок?')) {
     localStorage.removeItem('club_bookings');
     renderAdminBookings();
   }
 }
+
+(function initNightAnimation() {
+  const canvas = document.getElementById('nightScene');
+  const ctx = canvas.getContext('2d');
+  let W, H;
+
+  function resize() {
+    W = canvas.width = window.innerWidth;
+    H = canvas.height = window.innerHeight;
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const stars = Array.from({ length: 55 }, () => ({
+    x: Math.random(),
+    y: Math.random() * 0.55,
+    r: Math.random() * 1.5 + 0.4,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  const fireflies = Array.from({ length: 18 }, () => ({
+    x: Math.random() * 800,
+    y: Math.random() * 600,
+    vx: -0.4 - Math.random() * 0.6,
+    vy: (Math.random() - 0.5) * 0.4,
+    phase: Math.random() * Math.PI * 2
+  }));
+
+  let tick = 0;
+  let passingRiderX = -150;
+  let passingTimer = 0;
+
+  function drawHorseRider(x, y, scale, gallopPhase, dir = 1, alpha = 1) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(scale * dir, scale);
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = '#040806';
+
+    const bounce = Math.sin(gallopPhase) * 3;
+    ctx.translate(0, bounce);
+
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 26, 12, -0.05, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(18, -4);
+    ctx.lineTo(34, -24 + Math.cos(gallopPhase) * 2);
+    ctx.lineTo(43, -17 + Math.cos(gallopPhase) * 2);
+    ctx.lineTo(25, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(-24, -4);
+    ctx.quadraticCurveTo(-40, 2 + Math.sin(gallopPhase) * 4, -36, 20);
+    ctx.lineTo(-28, 17);
+    ctx.closePath();
+    ctx.fill();
+
+    const legs = [
+      { ox: -16, phase: 0 },
+      { ox: -10, phase: 1.2 },
+      { ox: 12, phase: 2.5 },
+      { ox: 18, phase: 3.7 }
+    ];
+    legs.forEach(leg => {
+      const swing = Math.sin(gallopPhase + leg.phase) * 0.55;
+      ctx.save();
+      ctx.translate(leg.ox, 8);
+      ctx.rotate(swing);
+      ctx.fillRect(-2.5, 0, 5, 24);
+      ctx.restore();
+    });
+
+    ctx.fillRect(-5, -26, 10, 18);
+    ctx.beginPath();
+    ctx.arc(1, -33, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function animate() {
+    tick += 0.08;
+    ctx.clearRect(0, 0, W, H);
+
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#04090c');
+    sky.addColorStop(0.5, '#0b1b18');
+    sky.addColorStop(1, '#060c09');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    stars.forEach(s => {
+      const a = 0.3 + 0.5 * Math.sin(tick * 0.4 + s.phase);
+      ctx.fillStyle = `rgba(255, 248, 225, ${a})`;
+      ctx.beginPath();
+      ctx.arc(s.x * W, s.y * H, s.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    const moonX = W * 0.78;
+    const moonY = H * 0.16;
+    const glow = ctx.createRadialGradient(moonX, moonY, 8, moonX, moonY, 95);
+    glow.addColorStop(0, 'rgba(248, 232, 180, 0.45)');
+    glow.addColorStop(1, 'rgba(248, 232, 180, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 95, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#fdf3d0';
+    ctx.beginPath();
+    ctx.arc(moonX, moonY, 24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = '#0d211b';
+    ctx.beginPath();
+    ctx.moveTo(0, H);
+    for (let x = 0; x <= W + 40; x += 40) {
+      const y = H * 0.58 - Math.sin((x + tick * 4) * 0.004) * 45 - Math.cos((x + tick * 4) * 0.009) * 20;
+      ctx.lineTo(x, y);
+    }
+    ctx.lineTo(W, H);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = '#081611';
+    const treeStep = 34;
+    const treeOffset = (tick * 16) % treeStep;
+    const baseForestY = H * 0.74;
+    ctx.fillRect(0, baseForestY, W, H - baseForestY);
+
+    for (let x = -treeStep; x < W + treeStep; x += treeStep) {
+      const tx = x - treeOffset;
+      const th = 36 + ((Math.floor((x + tick * 16) / treeStep) % 3) * 10);
+      ctx.beginPath();
+      ctx.moveTo(tx, baseForestY - th);
+      ctx.lineTo(tx - 15, baseForestY + 4);
+      ctx.lineTo(tx + 15, baseForestY + 4);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    const groundY = H * 0.84;
+    ctx.fillStyle = '#040907';
+    ctx.fillRect(0, groundY, W, H - groundY);
+
+    drawHorseRider(W * 0.35, groundY - 22, 0.95, tick * 1.4, 1, 0.95);
+
+    passingTimer++;
+    if (passingTimer > 220) {
+      passingRiderX = W + 80;
+      passingTimer = 0;
+    }
+    if (passingRiderX > -100) {
+      passingRiderX -= 2.4;
+      drawHorseRider(passingRiderX, baseForestY - 12, 0.55, tick * 1.6, -1, 0.65);
+    }
+
+    fireflies.forEach(f => {
+      f.x += f.vx;
+      f.y += f.vy + Math.sin(tick + f.phase) * 0.3;
+      if (f.x < -10) f.x = W + 10;
+      if (f.y < H * 0.4 || f.y > H) f.y = H * 0.6 + Math.random() * (H * 0.3);
+      const a = 0.25 + 0.65 * Math.sin(tick * 0.8 + f.phase);
+      ctx.fillStyle = `rgba(243, 198, 122, ${a})`;
+      ctx.beginPath();
+      ctx.arc(f.x, f.y, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    });
+
+    requestAnimationFrame(animate);
+  }
+
+  animate();
+})();
 
 renderServices();
