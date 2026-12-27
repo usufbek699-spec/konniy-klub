@@ -4,109 +4,154 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Конные прогулки | Марьина Роща</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://telegram.org"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <div class="header" id="clubHeader">
-    <div class="header-badge">📍 с. Марьина Роща • 10 мин от Геленджика и Кабардинки</div>
-    <h1>Конные прогулки в горах</h1>
-    <p>Маршруты с видом на бухту, фотосессии и обучение с инструктором</p>
-  </div>
+  <!-- ЖИВОЙ НОЧНОЙ ФОН С АНИМАЦИЕЙ -->
+  <canvas id="nightScene"></canvas>
 
-  <div id="clientView">
-    <div class="section-title">1. Выберите формат прогулки</div>
-    <div class="cards-grid" id="servicesList"></div>
-
-    <div class="section-title">2. Количество участников / лошадей</div>
-    <div class="box counter-row">
-      <div>
-        <div class="bold-title">Всадников</div>
-        <div class="sub-muted">Можно с детьми (сопровождает инструктор)</div>
-      </div>
-      <div class="counter-controls">
-        <button class="btn-circle" onclick="changeCount(-1)">−</button>
-        <span class="counter-val" id="guestsCount">1</span>
-        <button class="btn-circle" onclick="changeCount(1)">+</button>
-      </div>
+  <div class="app-wrapper">
+    <!-- ШАПКА (5 быстрых нажатий на заголовок открывают скрытую админку) -->
+    <div class="header" id="secretHeaderTrigger">
+      <div class="header-badge">🌙 с. Марьина Роща • Геленджик / Кабардинка</div>
+      <h1>Конные прогулки в горах</h1>
+      <p>Ночные и дневные маршруты, фотосессии с лошадьми и трансфер</p>
     </div>
 
-    <div class="section-title">3. Желаемая дата и время</div>
-    <div class="box">
-      <div class="input-group">
-        <label for="bookingDate">Дата прогулки</label>
-        <input type="date" id="bookingDate" />
-      </div>
+    <!-- ЭКРАН КЛИЕНТА -->
+    <div id="clientView">
+      <div class="section-title">1. Выберите маршрут или программу</div>
+      <div class="cards-grid" id="servicesList"></div>
 
-      <div class="input-group no-margin">
-        <label>Когда удобнее приехать? (фиксированного расписания нет)</label>
-        <div class="chips" id="timeChips">
-          <div class="chip active" data-val="Утро (09:00 – 12:00)">🌅 Утро (09:00–12:00)</div>
-          <div class="chip" data-val="День (14:00 – 17:00)">☀️ День (14:00–17:00)</div>
-          <div class="chip" data-val="Вечер / закат (17:00 – 20:00)">🌇 Вечер (17:00–20:00)</div>
-          <div class="chip" data-val="Точное время обсудим в чате">💬 Обсудить в чате</div>
+      <div class="section-title">2. Участники и уровень подготовки</div>
+      <div class="box">
+        <div class="counter-row">
+          <div>
+            <div class="bold-title">Количество всадников</div>
+            <div class="sub-muted">Для каждого подберём спокойную лошадь</div>
+          </div>
+          <div class="counter-controls">
+            <button class="btn-circle" onclick="changeCount(-1)">−</button>
+            <span class="counter-val" id="guestsCount">1</span>
+            <button class="btn-circle" onclick="changeCount(1)">+</button>
+          </div>
         </div>
-        <div class="hint-note">* С 12:00 до 14:00 у лошадей отдых и обед. Точный час выезда согласуем после заявки.</div>
+
+        <div class="divider"></div>
+
+        <label class="field-label">Опыт верховой езды</label>
+        <div class="chips" id="levelChips">
+          <div class="chip active" data-val="Первый раз (новички)">🌱 Впервые в седле</div>
+          <div class="chip" data-val="Едем с детьми">👨‍👩‍👧 С детьми</div>
+          <div class="chip" data-val="Уверенный всадник">🐎 Есть опыт</div>
+        </div>
+      </div>
+
+      <div class="section-title">3. Желаемая дата и время</div>
+      <div class="box">
+        <div class="input-group">
+          <label for="bookingDate">Дата прогулки</label>
+          <input type="date" id="bookingDate" />
+        </div>
+
+        <div class="input-group no-margin">
+          <label>Когда удобнее приехать? (фиксированного расписания нет)</label>
+          <div class="chips" id="timeChips">
+            <div class="chip active" data-val="Утро (09:00 – 12:00)">🌅 Утро (09:00–12:00)</div>
+            <div class="chip" data-val="День (14:00 – 17:00)">☀️ День (14:00–17:00)</div>
+            <div class="chip" data-val="Закат / вечер (17:00 – 20:00)">🌙 Закат (17:00–20:00)</div>
+            <div class="chip" data-val="Точное время обсудим в чате">💬 Обсудить в чате</div>
+          </div>
+          <div class="hint-note">* С 12:00 до 14:00 у лошадей отдых. Точный час выезда согласуем в чате.</div>
+        </div>
+      </div>
+
+      <div class="section-title">4. Дополнительные опции</div>
+      <div class="box addons-list">
+        <label class="addon-row">
+          <div class="addon-info">
+            <input type="checkbox" class="js-addon" data-name="Трансфер из Геленджика / Кабардинки" data-price="0" onchange="updateTotal()" />
+            <span>🚗 Трансфер до конюшни и обратно</span>
+          </div>
+          <span class="addon-price">Бесплатно</span>
+        </label>
+
+        <label class="addon-row">
+          <div class="addon-info">
+            <input type="checkbox" class="js-addon" data-name="Набор угощений для лошадей (морковь/яблоки)" data-price="300" onchange="updateTotal()" />
+            <span>🥕 Угощение для лошадей после прогулки</span>
+          </div>
+          <span class="addon-price">+300 ₽</span>
+        </label>
+
+        <label class="addon-row">
+          <div class="addon-info">
+            <input type="checkbox" class="js-addon" data-name="Съёмка на телефон/камеру инструктором на смотровой" data-price="500" onchange="updateTotal()" />
+            <span>📸 Фото-сопровождение на маршруте</span>
+          </div>
+          <span class="addon-price">+500 ₽</span>
+        </label>
+      </div>
+
+      <div class="section-title">5. Контакты и пожелания</div>
+      <div class="box">
+        <div class="input-group">
+          <label for="clientPhone">Телефон для связи (необязательно)</label>
+          <input type="tel" id="clientPhone" placeholder="+7 (999) 000-00-00" />
+        </div>
+
+        <div class="input-group no-margin">
+          <label for="clientComment">Комментарий (откуда забрать, возраст детей)</label>
+          <textarea id="clientComment" rows="2" placeholder="Например: забрать из Кабардинки, двое взрослых"></textarea>
+        </div>
+      </div>
+
+      <!-- Нижняя панель расчёта -->
+      <div class="bottom-bar">
+        <div>
+          <div class="total-label">Итого ориентировочно</div>
+          <div class="total-sum" id="totalPrice">1 500 ₽</div>
+        </div>
+        <button class="btn-submit" id="submitBtn" onclick="sendBooking()">Записаться</button>
       </div>
     </div>
 
-    <div class="section-title">4. Трансфер и контакты</div>
-    <div class="box">
-      <label class="checkbox-row">
-        <input type="checkbox" id="needTransfer" />
-        <span>Нужен трансфер из Геленджика / Кабардинки</span>
-      </label>
-
-      <div class="input-group top-gap">
-        <label for="clientPhone">Телефон для связи (необязательно)</label>
-        <input type="tel" id="clientPhone" placeholder="+7 (999) 000-00-00" />
+    <!-- СКРЫТАЯ АДМИН-ПАНЕЛЬ -->
+    <div id="adminView" class="admin-panel hidden">
+      <div class="admin-header">
+        <div>
+          <span class="badge-admin">STAFF ACCESS</span>
+          <h3>Управление записями</h3>
+        </div>
+        <button class="btn-secondary small-btn" onclick="closeAdmin()">✕ Закрыть</button>
       </div>
 
-      <div class="input-group no-margin">
-        <label for="clientComment">Пожелания (опыт верховой езды, дети, откуда забрать)</label>
-        <textarea id="clientComment" rows="2" placeholder="Например: 2 взрослых и ребёнок 8 лет, забрать из Кабардинки"></textarea>
+      <div class="box">
+        <div class="bold-title">🔔 Уведомления в этот чат Telegram</div>
+        <p id="adminChatStatus" class="sub-muted top-gap-sm">Проверяем привязку чата...</p>
+        <button class="btn-secondary" onclick="bindCurrentAdminChat()">Привязать мой Telegram для приёма заявок</button>
       </div>
-    </div>
 
-    <div class="staff-trigger" onclick="toggleAdminAuth()">🔑 Вход для администратора конюшни</div>
-    <div id="adminAuthBox" class="box hidden top-gap">
-      <div class="input-group">
-        <label for="adminCodeInput">Введите код доступа персонала:</label>
-        <input type="password" id="adminCodeInput" placeholder="Код доступа" />
+      <div class="admin-list-head">
+        <span class="bold-title">Журнал заявок (<span id="bookingsCounter">0</span>)</span>
+        <span class="clear-link" onclick="clearBookings()">Очистить</span>
       </div>
-      <button class="btn-secondary" onclick="verifyAdminCode()">Войти</button>
-    </div>
-
-    <div class="bottom-bar">
-      <div>
-        <div class="total-label">Ориентировочно</div>
-        <div class="total-sum" id="totalPrice">1 500 ₽</div>
-      </div>
-      <button class="btn-submit" id="submitBtn" onclick="sendBooking()">Записаться</button>
+      <div id="adminBookingsList"></div>
     </div>
   </div>
 
-  <div id="adminView" class="admin-panel hidden">
-    <div class="admin-header">
-      <div>
-        <span class="badge-admin">АДМИН-РЕЖИМ</span>
-        <h3>Управление записями</h3>
+  <!-- СКРЫТОЕ МОДАЛЬНОЕ ОКНО ВВОДА КОДА -->
+  <div id="secretModal" class="modal-backdrop hidden">
+    <div class="modal-box">
+      <div class="bold-title" style="margin-bottom: 8px;">🔐 Доступ персонала</div>
+      <input type="password" id="adminCodeInput" placeholder="Введите код" />
+      <div class="modal-btns">
+        <button class="btn-secondary" onclick="closeSecretModal()">Отмена</button>
+        <button class="btn-submit" style="max-width: none;" onclick="verifyAdminCode()">Войти</button>
       </div>
-      <button class="btn-secondary small-btn" onclick="closeAdmin()">← К форме</button>
     </div>
-
-    <div class="box">
-      <div class="bold-title">🔔 Уведомления в этот чат Telegram</div>
-      <p id="adminChatStatus" class="sub-muted top-gap-sm">Проверяем привязку чата...</p>
-      <button class="btn-secondary" onclick="bindCurrentAdminChat()">Привязать мой Telegram для приёма заявок</button>
-    </div>
-
-    <div class="admin-list-head">
-      <span class="bold-title">Журнал заявок (<span id="bookingsCounter">0</span>)</span>
-      <span class="clear-link" onclick="clearBookings()">Очистить список</span>
-    </div>
-    <div id="adminBookingsList"></div>
   </div>
 
   <script src="app.js"></script>
