@@ -25,7 +25,6 @@ body {
   overflow-x: hidden;
 }
 
-/* Живой фон на весь экран */
 #nightScene {
   position: fixed;
   top: 0;
@@ -36,14 +35,11 @@ body {
   pointer-events: none;
 }
 
-.app-wrapper {
-  position: relative;
-  z-index: 1;
-}
-
+.app-wrapper { position: relative; z-index: 1; }
 .hidden { display: none !important; }
 .no-margin { margin-bottom: 0 !important; }
 .top-gap-sm { margin-top: 6px; }
+.top-gap-md { margin-top: 12px; }
 .bold-title { font-weight: 700; font-size: 14px; color: #fff; }
 .sub-muted { font-size: 12px; color: var(--muted); }
 .divider { height: 1px; background: var(--border); margin: 12px 0; }
@@ -102,18 +98,10 @@ body {
   box-shadow: 0 0 18px rgba(224, 164, 76, 0.18);
 }
 
-.service-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 8px;
-  margin-bottom: 4px;
-}
-
+.service-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px; }
 .service-name { font-weight: 700; font-size: 15px; color: #fff; }
 .service-price { font-weight: 800; color: #f3c67a; font-size: 15px; white-space: nowrap; }
 .service-desc { font-size: 13px; color: var(--muted); }
-
 .box {
   background: var(--card-glass);
   backdrop-filter: blur(10px);
@@ -140,7 +128,6 @@ body {
 }
 
 .counter-val { font-size: 17px; font-weight: 700; min-width: 20px; text-align: center; color: #fff; }
-
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 
 .chip {
@@ -153,13 +140,7 @@ body {
   cursor: pointer;
 }
 
-.chip.active {
-  background: var(--primary);
-  color: #fff;
-  border-color: #52b778;
-  font-weight: 600;
-}
-
+.chip.active { background: var(--primary); color: #fff; border-color: #52b778; font-weight: 600; }
 .input-group { margin-bottom: 12px; }
 .input-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #dce5df; }
 
@@ -180,7 +161,6 @@ input[type="date"], input[type="tel"], input[type="password"], textarea {
 .addon-info { display: flex; align-items: center; gap: 10px; }
 .addon-info input { width: 18px; height: 18px; accent-color: var(--accent); }
 .addon-price { font-weight: 700; color: #f3c67a; white-space: nowrap; }
-
 .hint-note { font-size: 12px; color: var(--muted); margin-top: 8px; }
 
 .bottom-bar {
@@ -216,7 +196,6 @@ input[type="date"], input[type="tel"], input[type="password"], textarea {
   box-shadow: 0 6px 18px rgba(216, 155, 64, 0.3);
 }
 
-/* Админка и скрытое окно */
 .admin-panel {
   background: rgba(14, 22, 18, 0.92);
   backdrop-filter: blur(14px);
@@ -234,75 +213,40 @@ input[type="date"], input[type="tel"], input[type="password"], textarea {
   border-bottom: 1px solid var(--border);
 }
 
-.badge-admin { background: var(--accent); color: #111; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; }
-
-.btn-secondary {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--border);
-  color: #fff;
-  padding: 10px 14px;
-  border-radius: 12px;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  width: 100%;
-  margin-top: 8px;
+.admin-pass-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
 }
 
-.small-btn { width: auto; margin-top: 0; }
+.admin-btn-stack {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.admin-btn-stack .btn-secondary { margin-top: 0; }
+
+.badge-admin { background: var(--accent); color: #111; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 8px; }
+.btn-secondary { background: rgba(255, 255, 255, 0.08); border: 1px solid var(--border); color: #fff; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 600; cursor: pointer; width: 100%; margin-top: 8px; }
+.btn-green { background: rgba(56, 142, 88, 0.25); border-color: rgba(82, 183, 120, 0.45); color: #b2f2bb; }
+.btn-danger { background: rgba(224, 49, 49, 0.18); border-color: rgba(255, 107, 107, 0.4); color: #ffa8a8; }
+.btn-gold { background: rgba(224, 164, 76, 0.25); border-color: rgba(224, 164, 76, 0.5); color: #ffe066; }
+
+.small-btn { width: auto; margin-top: 0; padding: 8px 12px; }
 .admin-list-head { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
 .clear-link { font-size: 12px; color: #ff6b6b; cursor: pointer; }
 
-.booking-item {
-  background: rgba(255, 255, 255, 0.05);
-  border-radius: 12px;
-  padding: 12px;
-  margin-top: 10px;
-  font-size: 13px;
-  border-left: 3px solid var(--accent);
-}
-
+.booking-item { background: rgba(255, 255, 255, 0.05); border-radius: 12px; padding: 12px; margin-top: 10px; font-size: 13px; border-left: 3px solid var(--accent); }
 .booking-item-head { display: flex; justify-content: space-between; font-weight: 700; margin-bottom: 4px; color: #f3c67a; }
 .status-pill { font-size: 11px; padding: 2px 8px; border-radius: 10px; background: rgba(56, 142, 88, 0.3); color: #8ce99a; }
 .status-pill.canceled { background: rgba(255, 107, 107, 0.25); color: #ffa8a8; }
 
 .admin-actions { display: flex; gap: 6px; margin-top: 8px; }
-.admin-actions button {
-  flex: 1;
-  padding: 7px;
-  border-radius: 8px;
-  border: 1px solid var(--border);
-  background: rgba(255, 255, 255, 0.06);
-  color: #fff;
-  font-size: 12px;
-  cursor: pointer;
-}
+.admin-actions button { flex: 1; padding: 7px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255, 255, 255, 0.06); color: #fff; font-size: 12px; cursor: pointer; }
 
-.modal-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(0, 0, 0, 0.78);
-  backdrop-filter: blur(6px);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 20px;
-  z-index: 200;
-}
-
-.modal-box {
-  background: #121c18;
-  border: 1px solid var(--accent);
-  border-radius: 16px;
-  padding: 18px;
-  width: 100%;
-  max-width: 320px;
-}
-
-.modal-btns {
-  display: flex;
-  gap: 8px;
-  margin-top: 12px;
-}
-
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; padding: 20px; z-index: 200; }
+.modal-box { background: #121c18; border: 1px solid var(--accent); border-radius: 16px; padding: 18px; width: 100%; max-width: 320px; }
+.modal-btns { display: flex; gap: 8px; margin-top: 12px; }
 .modal-btns button { margin-top: 0; }
