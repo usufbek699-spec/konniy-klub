@@ -4,23 +4,20 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Конные прогулки | Марьина Роща</title>
-  <script src="https://telegram.org"></script>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- ЖИВОЙ НОЧНОЙ ФОН С АНИМАЦИЕЙ -->
   <canvas id="nightScene"></canvas>
 
   <div class="app-wrapper">
-    <!-- ШАПКА (5 быстрых нажатий на заголовок открывают скрытую админку) -->
     <div class="header" id="secretHeaderTrigger">
       <div class="header-badge">🌙 с. Марьина Роща • Геленджик / Кабардинка</div>
       <h1>Конные прогулки в горах</h1>
       <p>Ночные и дневные маршруты, фотосессии с лошадьми и трансфер</p>
     </div>
 
-    <!-- ЭКРАН КЛИЕНТА -->
     <div id="clientView">
       <div class="section-title">1. Выберите маршрут или программу</div>
       <div class="cards-grid" id="servicesList"></div>
@@ -108,7 +105,6 @@
         </div>
       </div>
 
-      <!-- Нижняя панель расчёта -->
       <div class="bottom-bar">
         <div>
           <div class="total-label">Итого ориентировочно</div>
@@ -117,7 +113,6 @@
         <button class="btn-submit" id="submitBtn" onclick="sendBooking()">Записаться</button>
       </div>
     </div>
-
     <!-- СКРЫТАЯ АДМИН-ПАНЕЛЬ -->
     <div id="adminView" class="admin-panel hidden">
       <div class="admin-header">
@@ -128,12 +123,41 @@
         <button class="btn-secondary small-btn" onclick="closeAdmin()">✕ Закрыть</button>
       </div>
 
+      <!-- Блок привязки и отвязки чата -->
       <div class="box">
-        <div class="bold-title">🔔 Уведомления в этот чат Telegram</div>
+        <div class="bold-title">🔔 Уведомления в Telegram</div>
         <p id="adminChatStatus" class="sub-muted top-gap-sm">Проверяем привязку чата...</p>
-        <button class="btn-secondary" onclick="bindCurrentAdminChat()">Привязать мой Telegram для приёма заявок</button>
+        <div class="admin-btn-stack">
+          <button class="btn-secondary btn-green" onclick="bindCurrentAdminChat()">✅ Привязать мой Telegram для приёма заявок</button>
+          <button class="btn-secondary btn-danger" id="unbindChatBtn" onclick="unbindAdminChat()">🚫 Отвязать юзернейм от получения заявок</button>
+        </div>
       </div>
 
+      <!-- Блок смены пароля -->
+      <div class="box">
+        <div class="admin-pass-head">
+          <div class="bold-title">🔑 Безопасность входа</div>
+          <button class="btn-secondary small-btn" onclick="toggleChangePassBox()">Сменить пароль</button>
+        </div>
+
+        <div id="changePassBox" class="hidden top-gap-md">
+          <div class="input-group">
+            <label for="oldPassInput">Текущий пароль</label>
+            <input type="password" id="oldPassInput" placeholder="Введите старый пароль" />
+          </div>
+          <div class="input-group">
+            <label for="newPassInput">Новый пароль (минимум 4 символа)</label>
+            <input type="password" id="newPassInput" placeholder="Придумайте новый пароль" />
+          </div>
+          <div class="input-group">
+            <label for="confirmPassInput">Повторите новый пароль</label>
+            <input type="password" id="confirmPassInput" placeholder="Повторите новый пароль" />
+          </div>
+          <button class="btn-secondary btn-gold" onclick="saveNewAdminPassword()">💾 Сохранить новый пароль</button>
+        </div>
+      </div>
+
+      <!-- Журнал заявок -->
       <div class="admin-list-head">
         <span class="bold-title">Журнал заявок (<span id="bookingsCounter">0</span>)</span>
         <span class="clear-link" onclick="clearBookings()">Очистить</span>
@@ -142,11 +166,11 @@
     </div>
   </div>
 
-  <!-- СКРЫТОЕ МОДАЛЬНОЕ ОКНО ВВОДА КОДА -->
+  <!-- МОДАЛЬНОЕ ОКНО ВВОДА КОДА -->
   <div id="secretModal" class="modal-backdrop hidden">
     <div class="modal-box">
       <div class="bold-title" style="margin-bottom: 8px;">🔐 Доступ персонала</div>
-      <input type="password" id="adminCodeInput" placeholder="Введите код" />
+      <input type="password" id="adminCodeInput" placeholder="Введите пароль" />
       <div class="modal-btns">
         <button class="btn-secondary" onclick="closeSecretModal()">Отмена</button>
         <button class="btn-submit" style="max-width: none;" onclick="verifyAdminCode()">Войти</button>
