@@ -1,18 +1,23 @@
 const CONFIG = {
   BOT_TOKEN: '9105207648:AAFsfXjV0f7zkQJpNn4cXR3x9tmgrKPDoxM',
   DEFAULT_ADMIN_CHAT_ID: '',
-  DEFAULT_ADMIN_PASSWORD: 'usufbek'
+  DEFAULT_ADMIN_PASSWORDS: ['юсуфбек', 'usufbek']
 };
 
 const STORAGE_KEYS = {
   BOOKINGS: 'club_bookings',
   ADMIN_CHAT_ID: 'club_admin_chat_id',
   ADMIN_CHAT_LABEL: 'club_admin_chat_label',
-  ADMIN_PASSWORD: 'club_admin_password_v2'
+  ADMIN_PASSWORD: 'club_admin_password_v3'
 };
 
-function getCurrentAdminPassword() {
-  return (localStorage.getItem(STORAGE_KEYS.ADMIN_PASSWORD) || CONFIG.DEFAULT_ADMIN_PASSWORD).toLowerCase();
+function checkAdminPassword(entered) {
+  const clean = entered.trim().toLowerCase();
+  const customPass = localStorage.getItem(STORAGE_KEYS.ADMIN_PASSWORD);
+  if (customPass) {
+    return clean === customPass.toLowerCase();
+  }
+  return CONFIG.DEFAULT_ADMIN_PASSWORDS.includes(clean);
 }
 
 const SERVICES = [
@@ -127,6 +132,7 @@ document.querySelectorAll('#timeChips .chip').forEach(chip => {
     selectedTime = chip.dataset.val;
   });
 });
+
 function getTgUser() {
   const user = tg?.initDataUnsafe?.user;
   if (!user) return { id: null, name: 'Гость из браузера', username: '' };
@@ -235,8 +241,7 @@ function closeSecretModal() {
 
 function verifyAdminCode() {
   const input = document.getElementById('adminCodeInput');
-  const entered = input.value.trim().toLowerCase();
-  if (entered === getCurrentAdminPassword()) {
+  if (checkAdminPassword(input.value)) {
     closeSecretModal();
     document.getElementById('clientView').classList.add('hidden');
     document.getElementById('adminView').classList.remove('hidden');
@@ -307,11 +312,11 @@ function toggleChangePassBox() {
 }
 
 function saveNewAdminPassword() {
-  const oldPass = document.getElementById('oldPassInput').value.trim().toLowerCase();
+  const oldPass = document.getElementById('oldPassInput').value;
   const newPass = document.getElementById('newPassInput').value.trim().toLowerCase();
   const confirmPass = document.getElementById('confirmPassInput').value.trim().toLowerCase();
 
-  if (oldPass !== getCurrentAdminPassword()) {
+  if (!checkAdminPassword(oldPass)) {
     alert('Ошибка: текущий пароль введён неверно.');
     return;
   }
@@ -328,6 +333,7 @@ function saveNewAdminPassword() {
   toggleChangePassBox();
   alert('✅ Пароль администратора успешно изменён!');
 }
+
 function renderAdminBookings() {
   const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKINGS) || '[]');
   document.getElementById('bookingsCounter').textContent = list.length;
@@ -551,3 +557,4 @@ function clearBookings() {
 })();
 
 renderServices();
+
