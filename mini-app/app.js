@@ -1,18 +1,18 @@
 const CONFIG = {
   BOT_TOKEN: '9105207648:AAFsfXjV0f7zkQJpNn4cXR3x9tmgrKPDoxM',
   DEFAULT_ADMIN_CHAT_ID: '',
-  DEFAULT_ADMIN_PASSWORD: 'HORSE2026'
+  DEFAULT_ADMIN_PASSWORD: 'usufbek'
 };
 
 const STORAGE_KEYS = {
   BOOKINGS: 'club_bookings',
   ADMIN_CHAT_ID: 'club_admin_chat_id',
   ADMIN_CHAT_LABEL: 'club_admin_chat_label',
-  ADMIN_PASSWORD: 'club_admin_password'
+  ADMIN_PASSWORD: 'club_admin_password_v2'
 };
 
 function getCurrentAdminPassword() {
-  return localStorage.getItem(STORAGE_KEYS.ADMIN_PASSWORD) || CONFIG.DEFAULT_ADMIN_PASSWORD;
+  return (localStorage.getItem(STORAGE_KEYS.ADMIN_PASSWORD) || CONFIG.DEFAULT_ADMIN_PASSWORD).toLowerCase();
 }
 
 const SERVICES = [
@@ -111,6 +111,7 @@ function calculateTotal() {
 function updateTotal() {
   document.getElementById('totalPrice').textContent = `${calculateTotal().toLocaleString('ru-RU')} ₽`;
 }
+
 document.querySelectorAll('#levelChips .chip').forEach(chip => {
   chip.addEventListener('click', () => {
     document.querySelectorAll('#levelChips .chip').forEach(c => c.classList.remove('active'));
@@ -126,7 +127,6 @@ document.querySelectorAll('#timeChips .chip').forEach(chip => {
     selectedTime = chip.dataset.val;
   });
 });
-
 function getTgUser() {
   const user = tg?.initDataUnsafe?.user;
   if (!user) return { id: null, name: 'Гость из браузера', username: '' };
@@ -205,22 +205,28 @@ async function sendBooking() {
   }
 }
 
-// ==================================================
-// СКРЫТЫЙ ВХОД И УПРАВЛЕНИЕ АДМИН-ПАНЕЛЬЮ
-// ==================================================
 let secretTapCount = 0;
 let secretTapTimer = null;
 
-document.getElementById('secretHeaderTrigger').addEventListener('click', () => {
-  secretTapCount++;
-  clearTimeout(secretTapTimer);
-  secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 1500);
-  if (secretTapCount >= 5) {
-    secretTapCount = 0;
-    document.getElementById('secretModal').classList.remove('hidden');
-    document.getElementById('adminCodeInput').focus();
-  }
-});
+const headerEl = document.getElementById('secretHeaderTrigger');
+if (headerEl) {
+  headerEl.style.touchAction = 'manipulation';
+  headerEl.addEventListener('click', (e) => {
+    e.preventDefault();
+    secretTapCount++;
+    clearTimeout(secretTapTimer);
+    secretTapTimer = setTimeout(() => { secretTapCount = 0; }, 2500);
+    if (secretTapCount >= 5) {
+      secretTapCount = 0;
+      const modal = document.getElementById('secretModal');
+      const input = document.getElementById('adminCodeInput');
+      if (modal && input) {
+        modal.classList.remove('hidden');
+        setTimeout(() => input.focus(), 100);
+      }
+    }
+  });
+}
 
 function closeSecretModal() {
   document.getElementById('secretModal').classList.add('hidden');
@@ -229,7 +235,8 @@ function closeSecretModal() {
 
 function verifyAdminCode() {
   const input = document.getElementById('adminCodeInput');
-  if (input.value.trim() === getCurrentAdminPassword()) {
+  const entered = input.value.trim().toLowerCase();
+  if (entered === getCurrentAdminPassword()) {
     closeSecretModal();
     document.getElementById('clientView').classList.add('hidden');
     document.getElementById('adminView').classList.remove('hidden');
@@ -300,9 +307,9 @@ function toggleChangePassBox() {
 }
 
 function saveNewAdminPassword() {
-  const oldPass = document.getElementById('oldPassInput').value.trim();
-  const newPass = document.getElementById('newPassInput').value.trim();
-  const confirmPass = document.getElementById('confirmPassInput').value.trim();
+  const oldPass = document.getElementById('oldPassInput').value.trim().toLowerCase();
+  const newPass = document.getElementById('newPassInput').value.trim().toLowerCase();
+  const confirmPass = document.getElementById('confirmPassInput').value.trim().toLowerCase();
 
   if (oldPass !== getCurrentAdminPassword()) {
     alert('Ошибка: текущий пароль введён неверно.');
@@ -365,9 +372,6 @@ function clearBookings() {
   }
 }
 
-// ==================================================
-// ЖИВАЯ НОЧНАЯ АНИМАЦИЯ (ГОРЫ, ЛЕС, ЛУНА И ВСАДНИКИ)
-// ==================================================
 (function initNightAnimation() {
   const canvas = document.getElementById('nightScene');
   const ctx = canvas.getContext('2d');
