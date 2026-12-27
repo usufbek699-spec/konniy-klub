@@ -1,8 +1,19 @@
 const CONFIG = {
   BOT_TOKEN: '9105207648:AAFsfXjV0f7zkQJpNn4cXR3x9tmgrKPDoxM',
   DEFAULT_ADMIN_CHAT_ID: '',
-  ADMIN_SECRET_CODE: 'HORSE2026'
+  DEFAULT_ADMIN_PASSWORD: 'HORSE2026'
 };
+
+const STORAGE_KEYS = {
+  BOOKINGS: 'club_bookings',
+  ADMIN_CHAT_ID: 'club_admin_chat_id',
+  ADMIN_CHAT_LABEL: 'club_admin_chat_label',
+  ADMIN_PASSWORD: 'club_admin_password'
+};
+
+function getCurrentAdminPassword() {
+  return localStorage.getItem(STORAGE_KEYS.ADMIN_PASSWORD) || CONFIG.DEFAULT_ADMIN_PASSWORD;
+}
 
 const SERVICES = [
   {
@@ -159,11 +170,11 @@ async function sendBooking() {
     status: 'Новая'
   };
 
-  const existing = JSON.parse(localStorage.getItem('club_bookings') || '[]');
+  const existing = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKINGS) || '[]');
   existing.unshift(record);
-  localStorage.setItem('club_bookings', JSON.stringify(existing));
+  localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(existing));
 
-  const adminChatId = localStorage.getItem('club_admin_chat_id') || CONFIG.DEFAULT_ADMIN_CHAT_ID;
+  const adminChatId = localStorage.getItem(STORAGE_KEYS.ADMIN_CHAT_ID) || CONFIG.DEFAULT_ADMIN_CHAT_ID;
   const msg =
     `🐎 <b>Новая заявка на прогулку!</b>\n\n` +
     `• <b>Программа:</b> ${record.service}\n` +
@@ -194,6 +205,9 @@ async function sendBooking() {
   }
 }
 
+// ==================================================
+// СКРЫТЫЙ ВХОД И УПРАВЛЕНИЕ АДМИН-ПАНЕЛЬЮ
+// ==================================================
 let secretTapCount = 0;
 let secretTapTimer = null;
 
@@ -215,42 +229,100 @@ function closeSecretModal() {
 
 function verifyAdminCode() {
   const input = document.getElementById('adminCodeInput');
-  if (input.value.trim() === CONFIG.ADMIN_SECRET_CODE) {
+  if (input.value.trim() === getCurrentAdminPassword()) {
     closeSecretModal();
     document.getElementById('clientView').classList.add('hidden');
     document.getElementById('adminView').classList.remove('hidden');
     updateAdminChatStatus();
     renderAdminBookings();
   } else {
-    alert('Неверный код');
+    alert('Неверный пароль доступа');
   }
 }
 
 function closeAdmin() {
   document.getElementById('adminView').classList.add('hidden');
+  document.getElementById('changePassBox').classList.add('hidden');
   document.getElementById('clientView').classList.remove('hidden');
 }
 
 function updateAdminChatStatus() {
-  const savedId = localStorage.getItem('club_admin_chat_id') || CONFIG.DEFAULT_ADMIN_CHAT_ID;
-  document.getElementById('adminChatStatus').innerHTML = savedId
-    ? `✅ Активный чат приёма заявок: <b>${savedId}</b>`
-    : `⚠️ Чат не привязан. Нажмите кнопку ниже, чтобы получать заявки сюда.`;
+  const savedId = localStorage.getItem(STORAGE_KEYS.ADMIN_CHAT_ID) || CONFIG.DEFAULT_ADMIN_CHAT_ID;
+  const savedLabel = localStorage.getItem(STORAGE_KEYS.ADMIN_CHAT_LABEL) || '';
+  const statusEl = document.getElementById('adminChatStatus');
+  const unbindBtn = document.getElementById('unbindChatBtn');
+
+  if (savedId) {
+    const labelPart = savedLabel ? ` (${savedLabel})` : '';
+    statusEl.innerHTML = `✅ Привязан чат: <b>${savedId}${labelPart}</b>`;
+    unbindBtn.classList.remove('hidden');
+  } else {
+    statusEl.innerHTML = `⚠️ Чат не привязан. Нажмите кнопку привязки ниже, чтобы получать заявки.`;
+    unbindBtn.classList.add('hidden');
+  }
 }
 
 async function bindCurrentAdminChat() {
   const user = getTgUser();
   if (!user.id) {
-    alert('Откройте приложение внутри Telegram.');
+    alert('Откройте приложение внутри Telegram, чтобы определить ваш аккаунт.');
     return;
   }
-  localStorage.setItem('club_admin_chat_id', String(user.id));
+  localStorage.setItem(STORAGE_KEYS.ADMIN_CHAT_ID, String(user.id));
+  localStorage.setItem(STORAGE_KEYS.ADMIN_CHAT_LABEL, user.username || user.name);
   updateAdminChatStatus();
-  await sendTelegramMessage(user.id, '✅ <b>Админ-чат привязан!</b>\nВсе заявки из Mini App теперь будут приходить сюда.');
-  alert(`Готово! ID (${user.id}) привязан.`);
+  await sendTelegramMessage(user.id, '✅ <b>Админ-чат привязан!</b>\nВсе новые заявки из Mini App теперь будут приходить сюда.');
+  alert(`Готово! Аккаунт ${user.username || user.id} привязан для получения заявок.`);
+}
+
+async function unbindAdminChat() {
+  const savedId = localStorage.getItem(STORAGE_KEYS.ADMIN_CHAT_ID);
+  if (!savedId) return;
+
+  if (!confirm('Отвязать этот Telegram-аккаунт от получения заявок?')) return;
+
+  try {
+    await sendTelegramMessage(savedId, '🚫 <b>Уведомления отключены.</b>\nЭтот чат отвязан от приёма заявок из Mini App.');
+  } catch (e) {}
+
+  localStorage.removeItem(STORAGE_KEYS.ADMIN_CHAT_ID);
+  localStorage.removeItem(STORAGE_KEYS.ADMIN_CHAT_LABEL);
+  updateAdminChatStatus();
+  alert('Юзернейм и чат успешно отвязаны от получения заявок.');
+}
+
+function toggleChangePassBox() {
+  const box = document.getElementById('changePassBox');
+  box.classList.toggle('hidden');
+  document.getElementById('oldPassInput').value = '';
+  document.getElementById('newPassInput').value = '';
+  document.getElementById('confirmPassInput').value = '';
+}
+
+function saveNewAdminPassword() {
+  const oldPass = document.getElementById('oldPassInput').value.trim();
+  const newPass = document.getElementById('newPassInput').value.trim();
+  const confirmPass = document.getElementById('confirmPassInput').value.trim();
+
+  if (oldPass !== getCurrentAdminPassword()) {
+    alert('Ошибка: текущий пароль введён неверно.');
+    return;
+  }
+  if (newPass.length < 4) {
+    alert('Новый пароль должен содержать минимум 4 символа.');
+    return;
+  }
+  if (newPass !== confirmPass) {
+    alert('Ошибка: новый пароль и подтверждение не совпадают.');
+    return;
+  }
+
+  localStorage.setItem(STORAGE_KEYS.ADMIN_PASSWORD, newPass);
+  toggleChangePassBox();
+  alert('✅ Пароль администратора успешно изменён!');
 }
 function renderAdminBookings() {
-  const list = JSON.parse(localStorage.getItem('club_bookings') || '[]');
+  const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKINGS) || '[]');
   document.getElementById('bookingsCounter').textContent = list.length;
   const container = document.getElementById('adminBookingsList');
 
@@ -277,22 +349,25 @@ function renderAdminBookings() {
 }
 
 function setBookingStatus(id, status) {
-  const list = JSON.parse(localStorage.getItem('club_bookings') || '[]');
+  const list = JSON.parse(localStorage.getItem(STORAGE_KEYS.BOOKINGS) || '[]');
   const item = list.find(b => b.id === id);
   if (item) {
     item.status = status;
-    localStorage.setItem('club_bookings', JSON.stringify(list));
+    localStorage.setItem(STORAGE_KEYS.BOOKINGS, JSON.stringify(list));
     renderAdminBookings();
   }
 }
 
 function clearBookings() {
   if (confirm('Очистить журнал заявок?')) {
-    localStorage.removeItem('club_bookings');
+    localStorage.removeItem(STORAGE_KEYS.BOOKINGS);
     renderAdminBookings();
   }
 }
 
+// ==================================================
+// ЖИВАЯ НОЧНАЯ АНИМАЦИЯ (ГОРЫ, ЛЕС, ЛУНА И ВСАДНИКИ)
+// ==================================================
 (function initNightAnimation() {
   const canvas = document.getElementById('nightScene');
   const ctx = canvas.getContext('2d');
