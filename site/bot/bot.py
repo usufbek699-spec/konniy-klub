@@ -8,8 +8,8 @@ from flask import Flask
 # ==========================================
 # НАСТРОЙКИ ИЗ ПЕРЕМЕННЫХ ОКРУЖЕНИЯ RENDER
 # ==========================================
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "9105207648:AAFsfXjV0f7zkQJpNn4cXR3x9tmgrKPDoxM)
-AI_API_KEY = os.environ.get("AI_API_KEY", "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)
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "9105207648:AAFsfXjV0f7zkQJpNn4cXR3x9tmgrKPDoxM")
+AI_API_KEY = os.environ.get("AI_API_KEY", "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")
 
 MINI_APP_URL = "https://" + "usufbek699-spec." + "github.io" + "/konniy-klub/"
 MANAGER_URL = "https://" + "t.me" + "/usufbek"
